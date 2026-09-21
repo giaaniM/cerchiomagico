@@ -107,8 +107,8 @@ export function initSetup() {
             soundManager.playClick();
             if (soloSelected) {
                 const input = document.getElementById('player-name-1');
-                const name = input ? input.value.trim() : '';
-                if (!name) { shakeInput(input); return; }
+                let name = input ? input.value.trim() : '';
+                if (!name) { name = t('setup.player') || 'Giocatore'; }
                 _startGameDirectly([{ name, id: 'solo-1' }], true);
                 return;
             }

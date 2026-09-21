@@ -6278,6 +6278,15 @@ body.manche-finale .board-frame {
     font-size: 0.9rem;
     line-height: 1;
 }
+@media (max-width: 480px) {
+    .home-mini-steps {
+        gap: 6px;
+        flex-wrap: nowrap;
+    }
+    .hms-item {
+        font-size: 0.65rem;
+    }
+}
 
 .setup-experimental-banner {
     display: flex;
