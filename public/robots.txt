@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://cerchiomagico.onrender.com/sitemap.xml
+Sitemap: https://magicspingame.com/sitemap.xml

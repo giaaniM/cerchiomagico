@@ -52,7 +52,12 @@
       "Bash(npx playwright *)",
       "Bash(lsof -ti:3000)",
       "Bash(gh api *)",
-      "Skill(caveman:caveman)"
+      "Skill(caveman:caveman)",
+      "Read(//Users/valeriopadovano/Downloads/design_handoff_mobile_app/**)",
+      "Read(//Users/valeriopadovano/Downloads/handoff/**)",
+      "Bash(xargs cat)",
+      "Bash('#solo-hint-start-btn')",
+      "Bash(git stash *)"
     ]
   }
 }

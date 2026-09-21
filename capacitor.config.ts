@@ -1,8 +1,8 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.magicspingame.app',
-  appName: 'MagicSpin',
+  appId: 'com.wordwheel.app',
+  appName: 'WordWheel',
   webDir: 'public',
   server: {
     androidScheme: 'https',

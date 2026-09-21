@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#070b19">
-  <title>MagicSpin</title>
+  <title>WordWheel</title>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -15,8 +15,8 @@
     <!-- ── Auth Gate ──────────────────────────────────────────── -->
     <div id="screen-auth" class="screen hidden">
       <div class="auth-inner">
-        <div class="auth-logo">MagicSpin</div>
-        <div class="auth-tagline">Gira, indovina, vinci.</div>
+        <div class="auth-logo">WordWheel</div>
+        <div class="auth-tagline">Gira la ruota, indovina la frase, vinci!</div>
 
         <div class="auth-card">
           <div class="auth-tabs">
@@ -58,85 +58,95 @@
 
     <!-- ── Home Screen ────────────────────────────────────────── -->
     <div id="screen-home" class="screen hidden">
-      <!-- Top bar -->
-      <div class="home-topbar">
-        <div class="home-user">
-          <div id="home-avatar" class="avatar" style="width:36px;height:36px;font-size:15px;"></div>
-          <div class="home-user-info">
-            <div class="home-user-greeting">Ciao</div>
-            <div id="home-username" class="home-user-name">—</div>
+      <!-- Scrollable inner wrapper so small phones don't clip content -->
+      <div class="home-scroll">
+
+        <!-- Top bar -->
+        <div class="home-topbar">
+          <div class="home-user">
+            <div id="home-avatar" class="avatar" style="width:36px;height:36px;font-size:15px;"></div>
+            <div class="home-user-info">
+              <div class="home-user-greeting">CIAO</div>
+              <div id="home-username" class="home-user-name">—</div>
+            </div>
+          </div>
+          <div class="home-actions">
+            <div class="coin-pill">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" opacity=".25"/><circle cx="12" cy="12" r="8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-family="Lexend" font-weight="800" fill="#070b19">€</text></svg>
+              <span id="home-coins">12.4K</span>
+            </div>
+            <button class="notif-btn pressable">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 8a6 6 0 0112 0v5l2 3H4l2-3V8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 004 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <div class="notif-dot"></div>
+            </button>
           </div>
         </div>
-        <div class="home-actions">
-          <div class="coin-pill">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" opacity=".25"/><circle cx="12" cy="12" r="8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-family="Lexend" font-weight="800" fill="#070b19">€</text></svg>
-            <span id="home-coins">12.4K</span>
-          </div>
-          <button class="notif-btn pressable">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 8a6 6 0 0112 0v5l2 3H4l2-3V8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19a2 2 0 004 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <div class="notif-dot"></div>
+
+        <!-- Hero Quick Match card -->
+        <div class="hero-card pressable" id="hero-card">
+          <div class="hero-ring-1"></div>
+          <div class="hero-ring-2"></div>
+          <div class="hero-orb"></div>
+          <div class="hero-eyebrow">⚡ Partita Rapida</div>
+          <div class="hero-title">Sfida un<br>avversario</div>
+          <div class="hero-subtitle">Tempo medio attesa <b style="color:var(--gold)">~12s</b></div>
+          <button class="hero-cta pressable" id="hero-play-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 3l8 8M5 3h3l9 13v3l-2 0v-2L2 8V5l1-2zM21 3l-8 8M19 3h-3l-3 4M21 21l-5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            GIOCA ORA
           </button>
         </div>
-      </div>
 
-      <!-- Hero Quick Match card -->
-      <div class="hero-card pressable">
-        <div class="hero-ring-1"></div>
-        <div class="hero-ring-2"></div>
-        <div class="hero-orb"></div>
-        <div class="hero-eyebrow">⚡ Partita Rapida</div>
-        <div class="hero-title">Sfida un<br>avversario</div>
-        <div class="hero-subtitle">Tempo medio attesa <b style="color:var(--gold)">~12s</b></div>
-        <button class="hero-cta" id="hero-play-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 3l8 8M5 3h3l9 13v3l-2 0v-2L2 8V5l1-2zM21 3l-8 8M19 3h-3l-3 4M21 21l-5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          GIOCA ORA
-        </button>
-      </div>
-
-      <!-- Mode cards 2×2 -->
-      <div class="mode-grid">
-        <div class="mode-card pressable">
-          <div class="mode-card-glow" style="background:radial-gradient(circle,rgba(0,242,255,0.30) 0%,transparent 65%)"></div>
-          <div class="mode-card-icon" style="color:var(--cyan)">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" opacity=".4"/><path d="M12 3v4M21 12h-4M12 21v-4M3 12h4M18.4 5.6l-2.8 2.8M18.4 18.4l-2.8-2.8M5.6 18.4l2.8-2.8M5.6 5.6l2.8 2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <!-- Mode cards 2-col grid -->
+        <div class="mode-grid">
+          <!-- Solitario -->
+          <div class="mode-card pressable" id="home-solo-card">
+            <div class="mode-card-glow" style="background:radial-gradient(circle,rgba(0,242,255,0.30) 0%,transparent 65%)"></div>
+            <div class="mode-card-icon" style="color:var(--cyan)">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" opacity=".4"/><path d="M12 3v4M21 12h-4M12 21v-4M3 12h4M18.4 5.6l-2.8 2.8M18.4 18.4l-2.8-2.8M5.6 18.4l2.8-2.8M5.6 5.6l2.8 2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <div class="mode-card-title">Solitario</div>
+            <div class="mode-card-sub">Allenati &amp; batti il record</div>
           </div>
-          <div class="mode-card-title">Solitario</div>
-          <div class="mode-card-sub">Allenati &amp; batti il record</div>
-        </div>
-        <div class="mode-card pressable">
-          <div class="mode-card-glow" style="background:radial-gradient(circle,rgba(251,191,36,0.28) 0%,transparent 65%)"></div>
-          <div class="mode-card-icon" style="color:var(--gold)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M3 19a6 6 0 0112 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="9" r="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M16 19a5 5 0 015-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <!-- Sfida amici -->
+          <div class="mode-card pressable" id="home-friends-card">
+            <div class="mode-card-glow" style="background:radial-gradient(circle,rgba(251,191,36,0.28) 0%,transparent 65%)"></div>
+            <div class="mode-card-icon" style="color:var(--gold)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M3 19a6 6 0 0112 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="9" r="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M16 19a5 5 0 015-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </div>
+            <div class="mode-card-title">Sfida amici</div>
+            <div class="mode-card-sub">Invita 1 dei tuoi amici</div>
           </div>
-          <div class="mode-card-title">Sfida amici</div>
-          <div class="mode-card-sub">Invita 1 dei tuoi amici</div>
         </div>
-      </div>
 
-      <!-- Daily challenge -->
-      <div class="daily-row pressable">
-        <div class="daily-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c2 4 6 6 6 11a6 6 0 11-12 0c0-3 2-4 2-7 0 2 2 3 4 1z"/></svg>
+        <!-- Daily challenge strip -->
+        <div class="daily-row pressable" id="home-daily-row">
+          <div class="daily-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c2 4 6 6 6 11a6 6 0 11-12 0c0-3 2-4 2-7 0 2 2 3 4 1z"/></svg>
+          </div>
+          <div class="daily-info">
+            <div class="daily-title">Sfida del giorno</div>
+            <div class="daily-sub">Risolvi in <b style="color:var(--gold)">60s</b> · premio 500€</div>
+          </div>
+          <div class="daily-chev">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
         </div>
-        <div class="daily-info">
-          <div class="daily-title">Sfida del giorno</div>
-          <div class="daily-sub">Risolvi in <b style="color:var(--gold)">60s</b> · premio 500€</div>
-        </div>
-        <div class="daily-chev">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-      </div>
 
-      <!-- Friends online -->
-      <div class="friends-section">
-        <div class="section-header">
-          <div class="section-label">Amici online</div>
-          <div class="section-action">Vedi tutti</div>
+        <!-- Friends online -->
+        <div class="friends-section">
+          <div class="section-header">
+            <div class="section-label">Amici online</div>
+            <div class="section-action">Vedi tutti</div>
+          </div>
+          <div class="friends-scroll" id="friends-list">
+            <!-- populated by JS -->
+          </div>
         </div>
-        <div class="friends-scroll" id="friends-list">
-          <!-- populated by JS -->
-        </div>
-      </div>
+
+        <!-- Bottom spacer above tab bar -->
+        <div class="home-bottom-pad"></div>
+
+      </div><!-- /.home-scroll -->
     </div>
 
     <!-- ── Play / Match Mode Select ────────────────────────────── -->
@@ -231,27 +241,18 @@
         </div>
       </div>
 
-      <!-- Period control -->
-      <div class="lb-segments">
-        <button class="lb-seg active" data-period="week">Settimana</button>
-        <button class="lb-seg" data-period="month">Mese</button>
-        <button class="lb-seg" data-period="all">Sempre</button>
-      </div>
+      <!-- Subtitle (handoff spec: no period/scope filters) -->
+      <div class="lb-subtitle">Solitario &middot; tempo più veloce</div>
 
-      <!-- Scope filter -->
-      <div class="lb-filters">
-        <button class="lb-filter-btn active" data-scope="world">🌍 Mondo</button>
-        <button class="lb-filter-btn" data-scope="friends">👥 Amici</button>
-        <button class="lb-filter-btn" data-scope="italy">🇮🇹 Italia</button>
-      </div>
+      <!-- Tab bar inserted here by JS (outside scroll) -->
 
       <div class="screen-scroll" id="lb-scroll">
-        <!-- Podium -->
-        <div class="lb-podium" id="lb-podium">
+        <!-- Podium (hidden in favor of unified list) -->
+        <div class="lb-podium" id="lb-podium" style="display:none">
           <!-- populated by JS -->
         </div>
 
-        <div class="lb-divider"></div>
+        <div class="lb-divider" style="display:none"></div>
 
         <!-- List -->
         <div class="lb-list" id="lb-list">
@@ -358,54 +359,30 @@
     <!-- ── Game Screen ─────────────────────────────────────────── -->
     <div id="screen-game" class="screen screen-game hidden">
 
-      <!-- Top bar: manche + action icons -->
+      <!-- Top bar: status pill + icon cluster -->
       <div class="game-topbar">
-        <div class="game-manche-pill">
+        <div class="game-manche-pill" id="game-manche-pill">
           MANCHE <span class="game-manche-num" id="game-manche-num">1</span><span class="game-manche-tot">&thinsp;/&thinsp;3</span>
         </div>
-        <div class="game-topbar-actions">
-          <button class="game-icon-btn pressable" id="game-home-btn" aria-label="Esci">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 11l9-7 9 7v9a2 2 0 01-2 2h-4v-7h-6v7H5a2 2 0 01-2-2v-9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <!-- Icons in a single rounded container (handoff spec) -->
+        <div class="game-icon-cluster">
+          <button class="game-icon-slot pressable" id="game-home-btn" aria-label="Esci">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M11 5.6L4 11v9a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1v-9l-7-5.4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
           </button>
-          <button class="game-icon-btn pressable" id="game-sound-btn" aria-label="Audio">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H2v6h4l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <button class="game-icon-slot pressable" id="game-sound-btn" aria-label="Audio">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a4 4 0 010 6M19 6a8 8 0 010 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
-          <button class="game-icon-btn pressable" id="game-help-btn" aria-label="Regole">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="0.8" fill="currentColor"/></svg>
+          <button class="game-icon-slot pressable" id="game-help-btn" aria-label="Regole">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 9.5a2.5 2.5 0 014.5 1.5c0 1.5-2 1.8-2 3M12 17.5v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Score bar: 1v1 -->
-      <div class="game-score-bar">
-        <div class="game-player game-player--left" id="game-player1">
-          <div class="game-player-av-wrap">
-            <div class="avatar game-player-av" id="game-av1" style="width:36px;height:36px;font-size:15px;background:linear-gradient(135deg,#00f2ff,#00f2ff99);box-shadow:0 0 0 2px #070b19,0 0 0 3.5px #00f2ff"></div>
-          </div>
-          <div class="game-player-info">
-            <div class="game-player-name" id="game-name1">Tu</div>
-            <div class="game-player-score" id="game-score1">€0</div>
-          </div>
-        </div>
-
-        <div class="game-turn-pill" id="game-turn-pill">TUO TURNO</div>
-
-        <div class="game-player game-player--right" id="game-player2">
-          <div class="game-player-info game-player-info--right">
-            <div class="game-player-name" id="game-name2">Avversario</div>
-            <div class="game-player-score" id="game-score2">€0</div>
-          </div>
-          <div class="game-player-av-wrap">
-            <div class="avatar game-player-av" id="game-av2" style="width:36px;height:36px;font-size:15px;background:linear-gradient(135deg,#ff00d4,#ff00d499)"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Category pill -->
-      <div class="game-category-wrap">
-        <div class="game-category-pill" id="game-category">
-          <span class="game-category-label">CATEGORIA</span>
-          <span class="game-category-name" id="game-category-name">—</span>
+      <!-- INDIZIO pill (category) -->
+      <div class="game-hint-wrap">
+        <div class="game-hint-pill" id="game-category">
+          <span class="game-hint-label">INDIZIO:</span>
+          <span class="game-hint-name" id="game-category-name">—</span>
         </div>
       </div>
 
@@ -416,6 +393,88 @@
         </div>
       </div>
 
+      <!-- Score bar -->
+      <div class="game-score-bar" id="game-score-bar">
+        <div class="game-score-manche">
+          <div class="game-score-manche-label">MANCHE</div>
+          <div class="game-score-manche-value" id="game-manche-score">€0</div>
+        </div>
+        <div class="game-score-total">
+          <div class="game-score-total-label">TOTALE</div>
+          <div class="game-score-total-value" id="game-total-score">€0</div>
+        </div>
+      </div>
+
+      <!-- Big spin CTA — prominent when can spin, hidden when waiting for letter -->
+      <button class="game-spin-cta pressable" id="game-spin-btn">
+        <svg class="game-spin-cta-icon" width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M21 12a9 9 0 11-9-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M21 3v9h-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        GIRA LA RUOTA
+      </button>
+
+      <!-- Last spin result strip (shows value after spin) -->
+      <div class="game-spinresult-strip" id="game-last-spin">
+        <div class="game-spinresult-wheel" id="game-spin-mini-wheel">
+          <div class="game-spinresult-wheel-hub">€</div>
+        </div>
+        <div class="game-spinresult-info">
+          <div class="game-spinresult-label" id="game-spin-label-text">Ultimo giro</div>
+          <div class="game-spin-value" id="game-spin-value">—</div>
+        </div>
+      </div>
+
+      <!-- Action area: consonante + vocale affiancati, risolvi sotto -->
+      <div class="game-actions-stack">
+
+        <!-- Row 1: CONSONANTE + VOCALE side by side -->
+        <div class="game-actions-row">
+
+          <!-- CONSONANTE -->
+          <div class="game-action-card game-action-card--half" id="game-consonant-card">
+            <div class="game-action-card-top">
+              <span class="game-action-card-label">CONSONANTE</span>
+            </div>
+            <div class="game-action-card-row">
+              <div class="game-action-input game-action-input--small" id="game-consonant-display">
+                <span class="game-action-cursor"></span>
+              </div>
+              <button class="game-action-btn game-action-btn--cyan pressable" id="game-chiama-btn">CHIAMA</button>
+            </div>
+          </div>
+
+          <!-- VOCALE -->
+          <div class="game-action-card game-action-card--half" id="game-vowel-card">
+            <div class="game-action-card-top">
+              <span class="game-action-card-label">VOCALE</span>
+              <span class="game-action-card-sub">€1000</span>
+            </div>
+            <div class="game-action-card-row">
+              <div class="game-action-input game-action-input--small" id="game-vowel-display">
+                <span class="game-action-cursor game-action-cursor--gold"></span>
+              </div>
+              <button class="game-action-btn game-action-btn--pink pressable" id="game-vowel-btn">COMPRA</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Row 2: RISOLVI full width -->
+        <div class="game-action-card" id="game-solve-card">
+          <div class="game-action-card-top">
+            <span class="game-action-card-label">RISOLVI</span>
+          </div>
+          <div class="game-action-card-row">
+            <div class="game-action-input game-action-input--flex" id="game-solve-display">
+              <span class="game-action-placeholder">scrivi la soluzione…</span>
+            </div>
+            <button class="game-action-btn game-action-btn--green pressable" id="game-solve-btn">RISOLVI</button>
+          </div>
+        </div>
+
+      </div>
+
       <!-- Used letters strip -->
       <div class="game-used-strip">
         <span class="game-used-label">USATE</span>
@@ -424,42 +483,37 @@
         </div>
       </div>
 
-      <!-- Wheel section — large canvas, pointer overlay, spin strip -->
-      <div class="game-wheel-section">
-        <div class="game-wheel-wrap">
-          <canvas id="game-wheel-canvas" class="game-wheel-canvas"></canvas>
+      <!-- Player chips at BOTTOM (keyboard-safe: informational only) -->
+      <div class="game-player-chips" id="game-player-chips">
+
+        <!-- Player 1 (local / solo) -->
+        <div class="game-chip game-chip--active" id="game-chip1">
+          <div class="avatar game-chip-av" id="game-av1" style="width:36px;height:36px;font-size:15px;background:linear-gradient(135deg,#00f2ff,#00f2ff99);box-shadow:0 0 0 2px #070b19,0 0 0 3.5px #00f2ff"></div>
+          <div class="game-chip-info">
+            <div class="game-chip-name" id="game-name1">Tu</div>
+            <div class="game-chip-score" id="game-score1">€0</div>
+            <div class="game-chip-turn" id="game-chip1-turn">⚡ TUO TURNO</div>
+          </div>
         </div>
 
-        <!-- Compact value + turn + chiama strip below wheel -->
-        <div class="game-spin-strip" id="game-last-spin">
-          <div class="game-spin-info">
-            <div class="game-spin-label">ULTIMO LANCIO</div>
-            <div class="game-spin-value" id="game-spin-value">—</div>
+        <!-- Player 2 (opponent — hidden in solo mode) -->
+        <div class="game-chip game-chip--opponent" id="game-chip2">
+          <div class="avatar game-chip-av" id="game-av2" style="width:36px;height:36px;font-size:15px;background:linear-gradient(135deg,#ff00d4,#ff00d499)"></div>
+          <div class="game-chip-info game-chip-info--right">
+            <div class="game-chip-name" id="game-name2">Avversario</div>
+            <div class="game-chip-score" id="game-score2">€0</div>
           </div>
-          <button class="game-chiama-btn pressable" id="game-chiama-btn">CHIAMA</button>
         </div>
+
       </div>
 
-      <!-- Primary CTA area -->
-      <div class="game-cta-area">
-
-        <!-- Main spin button -->
-        <button class="game-spin-btn pressable" id="game-spin-btn">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" opacity=".4"/><path d="M12 3v4M21 12h-4M12 21v-4M3 12h4M18.4 5.6l-2.8 2.8M18.4 18.4l-2.8-2.8M5.6 18.4l2.8-2.8M5.6 5.6l2.8 2.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          GIRA IL CERCHIO
-        </button>
-
-        <!-- Secondary actions -->
-        <div class="game-secondary-actions">
-          <button class="game-vowel-btn pressable" id="game-vowel-btn">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" opacity=".25"/><circle cx="12" cy="12" r="8"/><text x="12" y="16" text-anchor="middle" font-size="11" font-family="Lexend" font-weight="800" fill="#070b19">€</text></svg>
-            Vocale <span class="game-vowel-cost">€1k</span>
-          </button>
-          <button class="game-solve-btn pressable" id="game-solve-btn">
-            Risolvi
-          </button>
-        </div>
-
+      <!-- Timer bar -->
+      <div class="game-timer-bar" id="game-timer-bar">
+        <span class="game-timer-icon">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4l2.5 2.5M10 3h4M12 3v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="game-timer-label">TEMPO</span>
+        <span class="game-timer-value" id="game-timer-value">0:60</span>
       </div>
 
       <!-- Bottom safe area -->
@@ -557,6 +611,16 @@
         <button class="versus-start-btn hidden pressable" id="versus-start-btn">
           VIA! INIZIA LA PARTITA
         </button>
+      </div>
+    </div>
+
+    <!-- ── Wheel spin overlay ────────────────────────────────── -->
+    <div id="wheel-overlay" class="hidden">
+      <div class="wheel-overlay-inner">
+        <!-- Pointer: sopra la ruota, punta verso il basso -->
+        <div class="wheel-pointer">▼</div>
+        <canvas id="game-wheel-canvas"></canvas>
+        <div class="wheel-overlay-label" id="wheel-overlay-label">Girando…</div>
       </div>
     </div>
 

@@ -1,7 +1,7 @@
 {
-  "name": "wheel-of-fortune",
+  "name": "wordwheel",
   "version": "1.0.0",
-  "description": "Cerchio Magico - Multiplayer con supporto mobile",
+  "description": "WordWheel - Gioco della Ruota delle Parole",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

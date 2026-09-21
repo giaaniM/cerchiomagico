@@ -1,4 +1,4 @@
-# MagicSpin (Cerchio Magico) — Game Project
+# WordWheel — Game Project
 
 ## Stack
 
@@ -55,7 +55,7 @@ public/
 - `applyTranslations()` updates all elements on language change
 - Auto-detects language from `localStorage` → `navigator.language` → default `it`
 - Toggle button (🇬🇧/🇮🇹) in quick-actions bar calls `setLang()` + `loadPuzzles()`
-- Logo changes: IT = "CERCHIO MAGICO", EN = "MAGICSPIN"
+- Logo: "WORDWHEEL" (WORD WHEEL)
 
 ## Database (Supabase)
 

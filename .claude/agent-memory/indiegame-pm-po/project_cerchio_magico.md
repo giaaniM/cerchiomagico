@@ -55,11 +55,20 @@ type: project
 - Reddit: link rimossi quasi ovunque — strategia workaround necessaria (partecipare prima, linkare solo se rilevante o con flair corretto)
 - Primo traffico reale arrivato da post Facebook
 
-**SEO/Google — stato al 2026-05-15:**
-- Sitemap NON ancora sottomessa in Search Console (da fare subito)
-- Sitelinks Google: nessuno ancora — arrivano con traffico organico > 50-200 click/giorno
-- Schema Organization con logo NON ancora aggiunto (necessario per logo nei risultati)
-- OG image: presente negli OG tag ma dimensioni/esistenza non verificate (deve essere 1200x630px minimo)
+**SEO/Google — stato al 2026-06-20:**
+- BUG CRITICO TROVATO: robots.txt punta ancora a cerchiomagico.onrender.com/sitemap.xml invece di magicspingame.com/sitemap.xml — da correggere subito
+- BUG: sitemap.xml ha lastmod 2026-05-17 — da aggiornare a data corrente
+- BUG: <title> mette il brand prima delle keyword — da invertire in "Gioco della Ruota Online Gratis — Cerchio Magico"
+- Sitemap NON ancora sottomessa in Search Console (confermato al 2026-06-20)
+- Problema strutturale: body quasi vuoto (JS-rendered), nessun contenuto HTML statico per Google — serve sezione "Come si gioca"
+- FAQPage JSON-LD schema mancante — da aggiungere per rich snippets
+- Schema VideoGame gia presente e corretto
+- OG image 1200x630 confermata presente
+- Dominio migrato a magicspingame.com il 2026-05-19 — redirect 301 da cerchiomagico.onrender.com attivo — Google ancora in fase di consolidamento (finestra 4-12 settimane)
+- 0 organic search traffic al 2026-06-20 — tutto Direct (78%) e Organic Social (16%)
+- Keyword competitive target: "ruota della fortuna online gratis" — dominata da siti con anni di authority, non raggiungibile in 3 mesi; preferire long-tail ("gioco della ruota 5 giocatori online", "indovina la frase multiplayer italiano")
+- Sitelinks Google: nessuno ancora
+- Schema Organization con logo NON ancora aggiunto
 
 **Why:** Contesto necessario per consigliare SEO, monetizzazione e roadmap in modo specifico per questo gioco.
 **How to apply:** Ogni consiglio su SEO/monetizzazione/distribuzione va calibrato su questo specifico URL, stack e funzionalità.

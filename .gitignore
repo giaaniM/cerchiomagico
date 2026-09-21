@@ -15,3 +15,6 @@ ios/App/Pods/
 ios/App/App.xcworkspace/xcuserdata/
 ios/DerivedData/
 *.xcuserstate
+.idea/
+android/.idea/
+
