@@ -225,17 +225,28 @@ function showToast(msg, ms = 2800) {
 
 function setSpinValue(text) {
   const v = el('game-spin-value');
-  if (v) v.textContent = text;
+  if (!v) return;
+  // Render "€700 per lettera" with styled secondary part
+  if (text && text.startsWith('+€')) {
+    const val = text.replace('+€', '').replace(' per lettera', '');
+    v.innerHTML = `€${val} <span style="color:var(--ink-dim);font-weight:600;font-size:12px">per lettera</span>`;
+  } else {
+    v.textContent = text;
+  }
 }
 
 function setScore(score) {
+  // Update the chip score (legacy id kept for backward compat)
   const s = el('game-score1');
   if (s) s.textContent = `€${score.toLocaleString('it-IT')}`;
-  // Also update spin-value label if waiting
-  const v = el('game-spin-value');
-  if (_state && _state.spinValue && typeof _state.spinValue === 'number') {
-    // already set by the spin handler — leave it
-  }
+  // Update the new score bar
+  const sb = el('game-manche-score');
+  if (sb) sb.textContent = `€${score.toLocaleString('it-IT')}`;
+}
+
+function setTotalScore(total) {
+  const t = el('game-total-score');
+  if (t) t.textContent = `€${total.toLocaleString('it-IT')}`;
 }
 
 function setManche(n) {
@@ -248,16 +259,34 @@ function setCategory(hint) {
   if (c) c.textContent = hint ? hint.toUpperCase() : '—';
 }
 
+/**
+ * Enable/disable the CHIAMA button in the CONSONANTE action card.
+ * In the new layout CHIAMA is always visible — just enabled/disabled.
+ */
 function showChiamaBtn(visible) {
   const b = el('game-chiama-btn');
-  if (b) b.style.display = visible ? '' : 'none';
+  if (!b) return;
+  b.disabled = !visible;
+  b.style.opacity = visible ? '' : '0.35';
+
+  const card = el('game-consonant-card');
+  if (card) {
+    if (visible) {
+      card.classList.add('game-action-card--active-spin');
+      _activeInput = 'consonant';
+    } else {
+      card.classList.remove('game-action-card--active-spin');
+      // Don't clear _activeInput here — let the user still tap cards
+    }
+  }
 }
 
 function setSpinBtnEnabled(enabled) {
   const b = el('game-spin-btn');
   if (!b) return;
   b.disabled = !enabled;
-  b.style.opacity = enabled ? '' : '0.4';
+  // CSS handles opacity:0 + pointer-events:none when disabled
+  b.style.opacity = '';
 }
 
 function setSecondaryEnabled(enabled) {
@@ -271,6 +300,195 @@ function setSecondaryEnabled(enabled) {
     solveBtn.disabled = !enabled;
     solveBtn.style.opacity = enabled ? '' : '0.4';
   }
+}
+
+/**
+ * Clear the typed content of an action card input display.
+ * @param {string} displayId - DOM element id
+ * @param {boolean} isCyan - true for consonant (cyan cursor), false for vowel (gold) / solve
+ */
+function clearLetterDisplay(displayId, isCyan) {
+  const d = el(displayId);
+  if (!d) return;
+  d.dataset.typed = '';
+  const cursorClass = isCyan !== false && displayId === 'game-consonant-display'
+    ? 'game-action-cursor'
+    : displayId === 'game-vowel-display'
+      ? 'game-action-cursor game-action-cursor--gold'
+      : '';
+  if (displayId === 'game-solve-display') {
+    d.innerHTML = '<span class="game-action-placeholder">scrivi la soluzione…</span>';
+  } else {
+    d.innerHTML = `<span class="${cursorClass}"></span>`;
+  }
+}
+
+/**
+ * Update an action card input display with the typed character(s).
+ */
+function updateLetterDisplay(displayId, text, isCyan) {
+  const d = el(displayId);
+  if (!d) return;
+  d.dataset.typed = text;
+  if (displayId === 'game-solve-display') {
+    // Show full text for solve
+    d.innerHTML = text
+      ? `<span style="font-size:13px;font-weight:700;color:var(--ink)">${text}</span>`
+      : '<span class="game-action-placeholder">scrivi la soluzione…</span>';
+  } else {
+    // Single character display
+    const letter = text.charAt(0).toUpperCase();
+    const cursorClass = isCyan ? 'game-action-cursor' : 'game-action-cursor game-action-cursor--gold';
+    d.innerHTML = letter
+      ? `<span class="game-action-typed">${letter}</span>`
+      : `<span class="${cursorClass}"></span>`;
+  }
+}
+
+// Track which input is "active" (receiving keyboard input)
+// 'consonant' | 'vowel' | 'solve' | null
+let _activeInput = null;
+
+/**
+ * Set up the keyboard-based input for action cards.
+ * Called once when the game screen is initialised (startSoloGame).
+ * Listens on the document for keydown events while #screen-game is visible.
+ * On mobile, tapping an action card triggers the native keyboard via a hidden input.
+ */
+function initActionCardInputs() {
+  // Hidden text input that we programmatically focus on card tap to invoke the soft keyboard
+  let hiddenInput = el('game-hidden-input');
+  if (!hiddenInput) {
+    hiddenInput = document.createElement('input');
+    hiddenInput.id = 'game-hidden-input';
+    hiddenInput.type = 'text';
+    hiddenInput.autocomplete = 'off';
+    hiddenInput.autocapitalize = 'characters';
+    hiddenInput.spellcheck = false;
+    hiddenInput.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.appendChild(hiddenInput);
+  }
+
+  function setActive(inputName) {
+    _activeInput = inputName;
+    hiddenInput.value = '';
+    // Small delay so the tap animation completes before keyboard opens
+    setTimeout(() => hiddenInput.focus(), 80);
+  }
+
+  // Tap consonant card → only activate keyboard if spin happened (waitingForLetter)
+  el('game-consonant-card')?.addEventListener('click', (e) => {
+    if (e.target.id === 'game-chiama-btn') return;
+    if (!_state?.waitingForLetter) {
+      showToast('Prima gira la ruota!');
+      return;
+    }
+    setActive('consonant');
+  });
+
+  // Tap vowel card → only activate keyboard if NOT waiting for consonant from spin
+  el('game-vowel-card')?.addEventListener('click', (e) => {
+    if (e.target.id === 'game-vowel-btn') return;
+    if (_state?.waitingForLetter) {
+      showToast('Chiama prima la consonante della ruota!');
+      return;
+    }
+    setActive('vowel');
+  });
+
+  // Tap solve card area → activate solve input
+  el('game-solve-card')?.addEventListener('click', (e) => {
+    if (e.target.id === 'game-solve-btn') return;
+    setActive('solve');
+  });
+
+  // Listen to the hidden input for characters
+  hiddenInput.addEventListener('input', () => {
+    const val = hiddenInput.value;
+    hiddenInput.value = ''; // keep it empty; we track in data-typed
+    if (!val || !_activeInput) return;
+
+    const char = val.toUpperCase();
+
+    if (_activeInput === 'consonant') {
+      // Only accept a single consonant character
+      const letter = char.charAt(0);
+      if (/^[A-Z]$/.test(letter)) {
+        updateLetterDisplay('game-consonant-display', letter, true);
+      }
+    } else if (_activeInput === 'vowel') {
+      const letter = char.charAt(0);
+      if (/^[A-Z]$/.test(letter)) {
+        updateLetterDisplay('game-vowel-display', letter, false);
+      }
+    } else if (_activeInput === 'solve') {
+      const d = el('game-solve-display');
+      const current = (d?.dataset.typed || '') + char;
+      updateLetterDisplay('game-solve-display', current, false);
+    }
+  });
+
+  // Handle backspace via keydown
+  hiddenInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && _activeInput) {
+      if (_activeInput === 'consonant') {
+        clearLetterDisplay('game-consonant-display', true);
+      } else if (_activeInput === 'vowel') {
+        clearLetterDisplay('game-vowel-display', false);
+      } else if (_activeInput === 'solve') {
+        const d = el('game-solve-display');
+        const current = (d?.dataset.typed || '').slice(0, -1);
+        updateLetterDisplay('game-solve-display', current, false);
+      }
+    }
+    if (e.key === 'Enter') {
+      if (_activeInput === 'consonant') soloGame.onChiama();
+      else if (_activeInput === 'vowel') soloGame.onVowel();
+      else if (_activeInput === 'solve') soloGame.onSolve();
+    }
+  });
+
+  // Desktop: also accept direct keydown on document for typing in game screen
+  document.addEventListener('keydown', (e) => {
+    const screen = el('screen-game');
+    if (!screen || screen.classList.contains('hidden')) return;
+    if (e.target === hiddenInput) return; // already handled above
+
+    const key = e.key;
+    if (key === 'Backspace') {
+      if (_activeInput === 'consonant') clearLetterDisplay('game-consonant-display', true);
+      else if (_activeInput === 'vowel') clearLetterDisplay('game-vowel-display', false);
+      else if (_activeInput === 'solve') {
+        const d = el('game-solve-display');
+        const current = (d?.dataset.typed || '').slice(0, -1);
+        updateLetterDisplay('game-solve-display', current, false);
+      }
+      return;
+    }
+    if (key === 'Enter') {
+      if (_activeInput === 'consonant') soloGame.onChiama();
+      else if (_activeInput === 'vowel') soloGame.onVowel();
+      else if (_activeInput === 'solve') soloGame.onSolve();
+      return;
+    }
+    if (key.length === 1 && /[A-Za-z]/.test(key)) {
+      const char = key.toUpperCase();
+      // Block consonant typing before spin
+      if (_activeInput === 'consonant' && !_state?.waitingForLetter) return;
+      // Block vowel typing while waiting for consonant from spin
+      if (_activeInput === 'vowel' && _state?.waitingForLetter) return;
+
+      if (_activeInput === 'consonant') {
+        updateLetterDisplay('game-consonant-display', char, true);
+      } else if (_activeInput === 'vowel') {
+        updateLetterDisplay('game-vowel-display', char, false);
+      } else if (_activeInput === 'solve') {
+        const d = el('game-solve-display');
+        const current = (d?.dataset.typed || '') + char;
+        updateLetterDisplay('game-solve-display', current, false);
+      }
+    }
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -319,6 +537,23 @@ function splitPhraseIntoRows(words, rowLimits) {
   return rows.length <= rowLimits.length ? rows : null;
 }
 
+// Board layout constants (mirrors board.js)
+const ROW_CAPACITIES = [12, 14, 14, 12]; // available letter slots per row (corners excluded)
+const FIXED_COLS = 14; // total columns in the fixed 4×14 grid
+const FIXED_ROWS = 4;
+
+/**
+ * Render the puzzle board as a fixed 4×14 grid, identical to the web board.js.
+ *
+ * Layout rules (mirroring board.js exactly):
+ *  - Always 4 rows × 14 columns
+ *  - Columns 0 and 13 of rows 0 and 3 are `invisible` (corner tiles)
+ *  - ROW_CAPACITIES = [12, 14, 14, 12] = usable slots per row
+ *  - Content rows are vertically centred within the 4 rows
+ *  - Each content row is horizontally centred within its usable zone
+ *  - Non-content tiles within the usable zone are `empty` (visible dark tiles)
+ *  - Space between words → `empty` tile (not tile--space)
+ */
 function renderBoard() {
   const boardEl = el('game-board');
   if (!boardEl || !_state) return;
@@ -326,58 +561,97 @@ function renderBoard() {
 
   const words = _state.phrase.split(' ');
 
-  // Mobile uses a 3-row layout with smaller columns (fewer tiles per row)
-  // to fit on a phone screen: 10-12-10 columns
-  const BOARD_ROWS = 3;
-  const ROW_CAPACITIES = [10, 12, 10];
-  const FIXED_CAPACITY = 12; // widest row
+  // Try fitting into [12,14,14,12] first, then smaller fallbacks
+  const LAYOUTS = [
+    [12, 14, 14, 12],
+    [11, 13, 13, 11],
+    [10, 12, 12, 10],
+    [9,  11, 11,  9],
+  ];
 
-  let contentRows = splitPhraseIntoRows(words, ROW_CAPACITIES);
-
-  // Fallback: 4-row layout 9-11-11-9
-  if (!contentRows) {
-    const ALT_ROWS = 4;
-    const ALT_CAPS = [9, 11, 11, 9];
-    contentRows = splitPhraseIntoRows(words, ALT_CAPS);
-    if (!contentRows) {
-      // Last resort: simple wrapping at fixed width
-      contentRows = [];
-      let currentRow = [];
-      for (const word of words) {
-        if (currentRow.length > 0) currentRow.push({ type: 'space' });
-        for (const char of word) currentRow.push({ type: 'letter', char });
-        if (currentRow.length >= 11) {
-          contentRows.push(currentRow);
-          currentRow = [];
-        }
-      }
-      if (currentRow.length > 0) contentRows.push(currentRow);
-    }
+  let contentRows = null;
+  let usedLayout = null;
+  for (const layout of LAYOUTS) {
+    contentRows = splitPhraseIntoRows(words, layout);
+    if (contentRows) { usedLayout = layout; break; }
   }
 
-  if (!contentRows || contentRows.length === 0) return;
+  if (!contentRows) {
+    // Last resort: force into 12-14-14-12 by truncating words
+    contentRows = [];
+    let cur = [];
+    for (const word of words) {
+      if (cur.length > 0) cur.push({ type: 'space' });
+      for (const ch of word) cur.push({ type: 'letter', char: ch });
+      if (cur.length >= 13) { contentRows.push(cur); cur = []; }
+    }
+    if (cur.length > 0) contentRows.push(cur);
+    usedLayout = ROW_CAPACITIES;
+  }
 
-  const totalRows = contentRows.length;
-  const verticalOffset = 0; // no padding rows needed on mobile
+  // Vertical centering: offset content rows within the 4 fixed rows
+  const verticalOffset = Math.floor((FIXED_ROWS - contentRows.length) / 2);
 
-  for (let row = 0; row < totalRows; row++) {
+  for (let rowIdx = 0; rowIdx < FIXED_ROWS; rowIdx++) {
     const rowEl = document.createElement('div');
     rowEl.className = 'board-row';
-    const contentRow = contentRows[row];
 
-    contentRow.forEach(cell => {
-      const tileEl = document.createElement('div');
-      if (cell.type === 'space') {
-        tileEl.className = 'tile tile--space';
-      } else {
-        const norm = normalizeChar(cell.char);
-        const isRevealed = _state.revealed.has(norm);
-        tileEl.className = `tile tile--letter${isRevealed ? ' tile--revealed' : ''}`;
-        tileEl.dataset.letter = norm;
-        tileEl.textContent = isRevealed ? norm : '';
+    const contentRowIdx = rowIdx - verticalOffset;
+    const isCornerRow = (rowIdx === 0 || rowIdx === FIXED_ROWS - 1);
+
+    const contentRow = (contentRowIdx >= 0 && contentRowIdx < contentRows.length)
+      ? contentRows[contentRowIdx]
+      : null;
+
+    // Gravity-left: exact match of web board.js
+    // Corner rows always start at col 1; center rows at col 0 if > 12 chars, else col 1
+    const zoneStart = isCornerRow
+      ? 1
+      : (contentRow && contentRow.length > 12 ? 0 : 1);
+    const contentStart = 0; // left-aligned within zone (no centering)
+
+    for (let col = 0; col < FIXED_COLS; col++) {
+      const t = document.createElement('div');
+
+      // Corner tiles (row 0/3, col 0/13)
+      if (isCornerRow && (col === 0 || col === FIXED_COLS - 1)) {
+        t.className = 'tile invisible';
+        rowEl.appendChild(t);
+        continue;
       }
-      rowEl.appendChild(tileEl);
-    });
+
+      // Determine position within usable zone
+      const zoneCol = col - zoneStart; // 0-based within usable zone
+
+      if (!contentRow) {
+        // Empty row — all tiles are `empty`
+        t.className = 'tile empty';
+        rowEl.appendChild(t);
+        continue;
+      }
+
+      // Position relative to content within usable zone
+      const contentRelCol = zoneCol - contentStart;
+
+      if (contentRelCol < 0 || contentRelCol >= contentRow.length) {
+        // Padding outside content — visible dark `empty` tile
+        t.className = 'tile empty';
+      } else {
+        const cell = contentRow[contentRelCol];
+        if (cell.type === 'space') {
+          // Space between words → empty tile (not tile--space, matching web)
+          t.className = 'tile empty';
+        } else {
+          const norm = normalizeChar(cell.char);
+          const isRevealed = _state.revealed.has(norm);
+          t.className = `tile tile--letter${isRevealed ? ' tile--revealed' : ''}`;
+          t.dataset.letter = norm;
+          t.textContent = isRevealed ? cell.char.toUpperCase() : '';
+        }
+      }
+
+      rowEl.appendChild(t);
+    }
 
     boardEl.appendChild(rowEl);
   }
@@ -406,26 +680,19 @@ const SEG_ANGLE_RAD = (2 * Math.PI) / SEG_COUNT;
 let _wheelCacheCanvas = null;
 
 function ensureWheelCanvas() {
-  // The wheel canvas is a dedicated <canvas id="game-wheel-canvas"> in app.html.
-  // We size it to fill the container responsively.
+  // The wheel canvas is kept off-screen for spin segment calculation only.
+  // The visual result is shown via the conic-gradient mini-wheel in the spin result strip.
+  // Fixed 120px @ 1x — layout-independent.
   let canvas = el('game-wheel-canvas');
   if (!canvas) return null;
 
-  // Set physical pixel size based on container width.
-  // offsetWidth is 0 when the canvas element has display:none (inside a hidden screen),
-  // so fall back to the CSS-computed width via getBoundingClientRect, then 300px as last resort.
-  let size = canvas.offsetWidth;
-  if (!size) {
-    const rect = canvas.getBoundingClientRect();
-    size = rect.width || 300;
-  }
+  const size = Math.round(Math.min(340, window.innerWidth * 0.88));
   const dpr = window.devicePixelRatio || 1;
   canvas.width = size * dpr;
   canvas.height = size * dpr;
 
   _wheelCanvas = canvas;
   _wheelCtx = canvas.getContext('2d');
-  // Invalidate cache so it is rebuilt at the new size
   _wheelCacheCanvas = null;
   return canvas;
 }
@@ -687,32 +954,39 @@ function drawMobileWheel(rotation) {
   ctx.lineWidth = 3 * scale;
   ctx.stroke();
 
-  // Fixed magenta pointer at top (12 o'clock = pointer reads the result)
-  const R = Math.min(centerX, centerY) - 10;
-  ctx.save();
-  ctx.fillStyle = '#ff00d4';
-  ctx.shadowColor = '#ff00d4';
-  ctx.shadowBlur = 10 * scale;
-  ctx.beginPath();
-  ctx.moveTo(centerX, centerY - R - 6 * scale);
-  ctx.lineTo(centerX - 7 * scale, centerY - R + 12 * scale);
-  ctx.lineTo(centerX + 7 * scale, centerY - R + 12 * scale);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  // Pointer is now an HTML element above the canvas — nothing to draw here
 }
 
 function pickRandomSegment() {
   return Math.floor(Math.random() * SEG_COUNT);
 }
 
+function showWheelOverlay(label = 'Girando…') {
+  const ov = el('wheel-overlay');
+  const lb = el('wheel-overlay-label');
+  if (lb) lb.textContent = label;
+  if (ov) ov.classList.remove('hidden');
+}
+
+function hideWheelOverlay(result = '') {
+  const ov = el('wheel-overlay');
+  const lb = el('wheel-overlay-label');
+  if (result && lb) lb.textContent = result;
+  // Brief pause so user sees the result label, then close
+  setTimeout(() => { if (ov) ov.classList.add('hidden'); }, 800);
+}
+
 /**
  * Spin animation. Calls onDone(segment) when complete.
  */
 function animateSpin(onDone) {
+  showWheelOverlay('Girando…');
+
   if (!ensureWheelCanvas()) {
     const idx = pickRandomSegment();
-    onDone(SOLO_SEGMENTS[idx]);
+    const seg = SOLO_SEGMENTS[idx];
+    hideWheelOverlay(String(seg.label));
+    setTimeout(() => onDone(seg), 850);
     return;
   }
 
@@ -756,13 +1030,12 @@ function animateSpin(onDone) {
       _wheelAnimId = requestAnimationFrame(animate);
     } else {
       _wheelRotation = endRot;
-      // Determine actual landed segment from final rotation
-      // Pointer is at 270°. The angle under the pointer = (270 - finalDeg_mod360 + 360) % 360
       const finalDeg = (_wheelRotation * 180 / Math.PI);
       const pointerAngle = ((270 - finalDeg) % 360 + 360) % 360;
       const actualIdx = Math.floor(pointerAngle / segDeg) % SEG_COUNT;
       const actualSeg = SOLO_SEGMENTS[actualIdx];
-      setTimeout(() => onDone(actualSeg), 500);
+      hideWheelOverlay(String(actualSeg.label));
+      setTimeout(() => onDone(actualSeg), 900);
     }
   }
 
@@ -826,6 +1099,37 @@ function showGameOver(user) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Hint popup (shown before each manche)
+// ─────────────────────────────────────────────────────────────
+
+function showHintPopup(hint, manche, onStart) {
+  const existing = el('solo-hint-popup');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'solo-hint-popup';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(7,11,25,0.92);display:flex;align-items:center;justify-content:center;z-index:9999;padding:24px;';
+
+  const card = document.createElement('div');
+  card.style.cssText = 'background:rgba(15,23,42,0.95);border:1.5px solid rgba(251,191,36,0.5);border-radius:24px;padding:32px 28px;text-align:center;max-width:320px;width:100%;';
+
+  card.innerHTML = `
+    <div style="font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--ink-muted);text-transform:uppercase;margin-bottom:12px;">MANCHE ${manche}</div>
+    <div style="font-size:13px;font-weight:700;color:var(--gold);letter-spacing:0.08em;margin-bottom:6px;">INDIZIO</div>
+    <div style="font-size:28px;font-weight:900;color:var(--ink);margin-bottom:28px;line-height:1.2;">${hint || '—'}</div>
+    <button id="solo-hint-start-btn" style="width:100%;padding:16px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--cyan),#38bdf8);color:var(--bg);font-size:16px;font-weight:800;letter-spacing:0.06em;cursor:pointer;">INIZIA MANCHE</button>
+  `;
+
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+
+  overlay.querySelector('#solo-hint-start-btn').addEventListener('click', () => {
+    overlay.remove();
+    onStart();
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
 // Manche lifecycle
 // ─────────────────────────────────────────────────────────────
 
@@ -858,13 +1162,17 @@ function advanceToNextManche() {
   setManche(_state.manche);
   setCategory(_state.hint);
   setScore(0);
+  setTotalScore(_state.totalScore);
   setSpinValue('—');
   showChiamaBtn(false);
   setSpinBtnEnabled(true);
   setSecondaryEnabled(true);
-  renderBoard();
-  renderUsedLetters();
-  showToast(`Manche ${_state.manche}! Nuova frase. Buona fortuna!`);
+
+  showHintPopup(_state.hint, _state.manche, () => {
+    renderBoard();
+    renderUsedLetters();
+    showToast(`Manche ${_state.manche}! Nuova frase. Buona fortuna!`);
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1003,18 +1311,26 @@ const soloGame = {
       return;
     }
 
-    const raw = prompt('Chiama una consonante:');
-    if (raw === null) return; // user cancelled
-    const letter = raw.trim().toUpperCase().charAt(0);
+    // Read from the in-UI consonant display (new action card input)
+    const displayEl = el('game-consonant-display');
+    const typed = displayEl ? (displayEl.dataset.typed || '').trim().toUpperCase() : '';
+    const letter = typed.charAt(0);
 
     if (!letter || !isConsonant(letter)) {
-      showToast('Inserisci una consonante valida (non vocale).');
+      showToast('Tocca una consonante sulla tastiera!');
+      // If no letter entered yet — focus/highlight the consonant card to hint the user
+      const card = el('game-consonant-card');
+      if (card) { card.style.animation = 'shake 0.35s'; setTimeout(() => { card.style.animation = ''; }, 400); }
       return;
     }
     if (_state.usedLetters.has(letter)) {
       showToast(`"${letter}" e' gia' stata chiamata!`);
+      clearLetterDisplay('game-consonant-display', true);
       return;
     }
+
+    // Clear display before processing
+    clearLetterDisplay('game-consonant-display', false);
 
     _state.usedLetters.add(letter);
     renderUsedLetters();
@@ -1040,7 +1356,7 @@ const soloGame = {
     showToast(`"${letter}" trovata ${count}x! +€${earned.toLocaleString('it-IT')} — Totale manche: €${_state.score.toLocaleString('it-IT')}`);
   },
 
-  /** Called when Vocale €1k is tapped */
+  /** Called when COMPRA (vocale) is tapped */
   onVowel() {
     if (!_state) return;
     if (_state.waitingForLetter) {
@@ -1052,18 +1368,24 @@ const soloGame = {
       return;
     }
 
-    const raw = prompt('Chiama una vocale (A, E, I, O, U):');
-    if (raw === null) return;
-    const letter = raw.trim().toUpperCase().charAt(0);
+    // Read from the vocale display
+    const displayEl = el('game-vowel-display');
+    const typed = displayEl ? (displayEl.dataset.typed || '').trim().toUpperCase() : '';
+    const letter = typed.charAt(0);
 
     if (!letter || !isVowel(letter)) {
-      showToast('Inserisci una vocale valida.');
+      showToast('Tocca una vocale (A, E, I, O, U)!');
+      const card = el('game-vowel-card');
+      if (card) { card.style.animation = 'shake 0.35s'; setTimeout(() => { card.style.animation = ''; }, 400); }
       return;
     }
     if (_state.usedLetters.has(letter)) {
       showToast(`"${letter}" e' gia' stata chiamata!`);
+      clearLetterDisplay('game-vowel-display', true);
       return;
     }
+
+    clearLetterDisplay('game-vowel-display', false);
 
     _state.usedLetters.add(letter);
     _state.score -= VOWEL_COST;
@@ -1081,12 +1403,23 @@ const soloGame = {
     }
   },
 
-  /** Called when Risolvi is tapped */
+  /** Called when RISOLVI is tapped */
   onSolve() {
     if (!_state) return;
-    const raw = prompt('Scrivi la soluzione della frase:');
-    if (raw === null) return;
-    const attempt = raw.trim().toUpperCase();
+
+    // Read from the solve display
+    const displayEl = el('game-solve-display');
+    const attempt   = displayEl ? (displayEl.dataset.typed || '').trim().toUpperCase() : '';
+
+    if (!attempt) {
+      showToast('Scrivi la soluzione nel campo Risolvi!');
+      const card = el('game-solve-card');
+      if (card) { card.style.animation = 'shake 0.35s'; setTimeout(() => { card.style.animation = ''; }, 400); }
+      return;
+    }
+
+    clearLetterDisplay('game-solve-display', false);
+
     const normalized = _state.phrase.toUpperCase().trim();
 
     if (attempt === normalized) {
@@ -1153,12 +1486,22 @@ export async function startSoloGame(user, lang = 'it') {
   setManche(1);
   setCategory(_state.hint);
   setScore(0);
+  setTotalScore(0);
   setSpinValue('—');
   showChiamaBtn(false);
   setSpinBtnEnabled(true);
   setSecondaryEnabled(true);
-  renderBoard();
-  renderUsedLetters();
+
+  // Reset action card displays
+  clearLetterDisplay('game-consonant-display', true);
+  clearLetterDisplay('game-vowel-display', false);
+  clearLetterDisplay('game-solve-display', false);
+
+  // Set consonant card as default active input
+  _activeInput = 'consonant';
+
+  // Initialize keyboard/tap inputs for action cards
+  initActionCardInputs();
 
   // Initialize wheel canvas — defer one frame so the DOM has laid out
   requestAnimationFrame(() => {
@@ -1166,7 +1509,12 @@ export async function startSoloGame(user, lang = 'it') {
     if (_wheelCanvas) drawMobileWheel(0);
   });
 
-  showToast('Solitario iniziato! Gira la ruota per cominciare.');
+  // Show hint popup before rendering the board
+  showHintPopup(_state.hint, _state.manche, () => {
+    renderBoard();
+    renderUsedLetters();
+    showToast('Solitario iniziato! Gira la ruota per cominciare.');
+  });
 }
 
 export { soloGame };

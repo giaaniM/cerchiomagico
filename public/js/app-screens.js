@@ -129,7 +129,7 @@ const FAKE_FRIENDS = [
 ];
 
 export function initHomeScreen(user) {
-  // Top bar
+  // ── Top bar: avatar + username ──
   const nameEl   = document.getElementById('home-username');
   const avatarEl = document.getElementById('home-avatar');
   if (nameEl) nameEl.textContent = user?.username || 'Giocatore';
@@ -141,21 +141,31 @@ export function initHomeScreen(user) {
     avatarEl.style.fontSize = '15px';
   }
 
-  // Hero CTA → go to Play tab
-  document.getElementById('hero-play-btn')?.addEventListener('click', () => {
+  // ── Hero card (whole card) + CTA button — both go to Play tab (matchmaking) ──
+  document.getElementById('hero-play-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window._appRouter?.('play');
+  });
+  document.getElementById('hero-card')?.addEventListener('click', () => {
     window._appRouter?.('play');
   });
 
-  // Home "Solitario" mode card → start solo game
-  const homeCards = document.querySelectorAll('#screen-home .mode-card');
-  homeCards.forEach(card => {
-    const title = card.querySelector('.mode-card-title')?.textContent?.trim();
-    if (title === 'Solitario') {
-      card.addEventListener('click', () => startSoloGame(user, 'it'));
-    }
+  // ── Mode cards ──
+  // Solitario card → start solo game immediately
+  document.getElementById('home-solo-card')?.addEventListener('click', () => {
+    startSoloGame(user, 'it');
+  });
+  // Sfida amici card → go to Play tab
+  document.getElementById('home-friends-card')?.addEventListener('click', () => {
+    window._appRouter?.('play');
   });
 
-  // Friends
+  // ── Daily challenge strip → toast (feature coming soon) ──
+  document.getElementById('home-daily-row')?.addEventListener('click', () => {
+    showToast('Sfida del giorno — presto disponibile!');
+  });
+
+  // ── Friends online list ──
   const listEl = document.getElementById('friends-list');
   if (listEl) {
     listEl.innerHTML = '';
@@ -165,8 +175,10 @@ export function initHomeScreen(user) {
 
       const wrap = document.createElement('div');
       wrap.className = 'friend-avatar-wrap';
-      const av = buildAvatar({ name: f.name, emoji: f.emoji, color: f.color, size: 50,
-        ring: f.online ? '#10b981' : null });
+      const av = buildAvatar({
+        name: f.name, emoji: f.emoji, color: f.color, size: 50,
+        ring: f.online ? '#10b981' : null,
+      });
       wrap.appendChild(av);
       if (f.online) {
         const dot = document.createElement('div');
@@ -385,6 +397,7 @@ function buildPodium(entries) {
   entries.forEach(p => {
     const col = document.createElement('div');
     col.className = 'podium-item';
+    col.dataset.rank = String(p.rank);
 
     if (p.rank === 1) {
       const crown = document.createElement('div');
@@ -455,7 +468,7 @@ function buildList(items, myRank = null, myName = null, myScore = null) {
 
     const rankEl = document.createElement('div');
     rankEl.className = 'lb-row-rank';
-    rankEl.textContent = String(p.rank);
+    rankEl.textContent = p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : String(p.rank);
     row.appendChild(rankEl);
 
     const av = buildAvatar({ name: p.name, color: '#5a6582', size: 32 });
@@ -518,42 +531,10 @@ function buildList(items, myRank = null, myName = null, myScore = null) {
 }
 
 export async function initLeaderboardScreen(user) {
-  // Show fake podium immediately for perceived performance
+  // Podium visible, no tabs (solo only)
   buildPodium(PODIUM_FAKE);
-  // "my row" hidden until we know rank — no score shown for now
   buildList(FAKE_LIST, null, user?.username, null);
-
-  // Wire segments — period controls which mode we query
-  const segs = document.querySelectorAll('.lb-seg');
-  const periodToMode = { week: 'mp', month: 'solo', all: 'solo' };
-  segs.forEach(btn => {
-    btn.addEventListener('click', () => {
-      segs.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      // Map UI period to API mode — "mp" for recent (week), "solo" for totals
-      const mode = periodToMode[btn.dataset.period] || 'solo';
-      loadRealLeaderboard(mode, user?.username);
-    });
-  });
-
-  // Wire filter pills (world/friends/italy) — friends + italy are future work
-  const filters = document.querySelectorAll('.lb-filter-btn');
-  filters.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filters.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      if (btn.dataset.scope !== 'world') {
-        showToast('Filtro amici in arrivo — presto disponibile!');
-        return;
-      }
-      const activePeriod = document.querySelector('.lb-seg.active')?.dataset.period || 'week';
-      const mode = periodToMode[activePeriod] || 'mp';
-      loadRealLeaderboard(mode, user?.username);
-    });
-  });
-
-  // Load real data for default period (week → mp mode)
-  loadRealLeaderboard('mp', user?.username);
+  loadRealLeaderboard('solo', user?.username);
 }
 
 /**
@@ -581,7 +562,8 @@ async function loadRealLeaderboard(mode, myNick) {
     // Transform API entries for rendering
     // Solo mode metric is time_seconds (lower = better), mp is score (higher = better)
     const isSolo = mode === 'solo';
-    const podiumColors = [AVATAR_COLORS[0], AVATAR_COLORS[3], AVATAR_COLORS[1]]; // purple, gold, cyan
+    // Handoff spec: #1=gold, #2=magenta, #3=cyan
+    const podiumColors = ['#fbbf24', '#ff00d4', '#00f2ff'];
 
     const podiumData = top.slice(0, 3).map((entry, i) => ({
       rank:  i + 1,
@@ -595,28 +577,33 @@ async function loadRealLeaderboard(mode, myNick) {
       h: [110, 80, 64][i],
     }));
 
-    // Podium visual order: 2nd left, 1st center, 3rd right
+    // Show podium (top 3 in visual order: 2nd left, 1st center, 3rd right)
+    const podiumEl2 = document.getElementById('lb-podium');
+    if (podiumEl2) podiumEl2.style.display = '';
+    const divEl2 = document.querySelector('.lb-divider');
+    if (divEl2) divEl2.style.display = '';
+
     const podiumOrder = podiumData.length >= 3
       ? [podiumData[1], podiumData[0], podiumData[2]]
       : podiumData;
-
     buildPodium(podiumOrder);
 
-    // List rows (rank 4+, up to 10)
-    const listData = top.slice(3, 10).map((entry, i) => ({
+    // List: rank 4+ — all entries the server returned (up to 100)
+    const listData = top.slice(3).map((entry, i) => ({
       rank:  i + 4,
       name:  entry.nickname,
-      score: isSolo ? null : entry.score, // show numeric score; time shown differently
+      score: isSolo ? formatTime(entry.time_seconds ?? 0) : entry.score,
       delta: '—',
       deltaUp: null,
     }));
 
-    // Find my score from the top array (exact match on nickname)
     const myNickLower = myNick ? myNick.toLowerCase() : '';
     const myEntry = myNickLower
       ? top.find(e => e.nickname?.toLowerCase() === myNickLower)
       : null;
-    const myScore = myEntry?.score ?? null;
+    const myScore = myEntry
+      ? (isSolo ? formatTime(myEntry.time_seconds ?? 0) : myEntry.score)
+      : null;
 
     // userRank from API is the computed position (may be > TOP_N)
     buildList(listData, data?.userRank ?? null, myNick, myScore);
@@ -945,6 +932,13 @@ function renderUsedLetters(containerEl, letters) {
 /**
  * Configure the game screen for a given session.
  * Called by window._enterGame({ mode, opponentName, opponentColor }).
+ *
+ * New layout (handoff v2):
+ *  - Player chips at bottom (#game-chip1, #game-chip2)
+ *  - Status pill (#game-manche-pill) shows manche counter or "1v1 LIVE"
+ *  - INDIZIO pill (#game-category → .game-hint-name)
+ *  - Spin result strip (#game-last-spin)
+ *  - 3 stacked action cards (consonant / vowel / solve)
  */
 function configureGameScreen(user, opts = {}) {
   const mode         = opts.mode || 'solo';
@@ -953,7 +947,7 @@ function configureGameScreen(user, opts = {}) {
   const oppName      = opts.opponentName || 'Avversario';
   const oppColor     = opts.opponentColor || '#ff00d4';
 
-  // Player 1 avatar + name + score
+  // ── Player 1 avatar + name (bottom chip) ──
   const av1 = document.getElementById('game-av1');
   const n1  = document.getElementById('game-name1');
   if (av1) {
@@ -964,22 +958,15 @@ function configureGameScreen(user, opts = {}) {
   }
   if (n1) n1.textContent = player1Name;
 
-  // Player 2 (hide in solo mode)
-  const scoreBar  = document.querySelector('.game-score-bar');
-  const turnPill  = document.getElementById('game-turn-pill');
-  const av2       = document.getElementById('game-av2');
-  const n2        = document.getElementById('game-name2');
+  // ── Player 2 chip (hide in solo mode) ──
+  const chip2 = document.getElementById('game-chip2');
+  const av2   = document.getElementById('game-av2');
+  const n2    = document.getElementById('game-name2');
 
   if (isSolo) {
-    if (scoreBar) scoreBar.classList.add('game-score-bar--solo');
-    if (turnPill) turnPill.style.display = 'none';
-    const p2 = document.getElementById('game-player2');
-    if (p2) p2.style.display = 'none';
+    if (chip2) chip2.style.display = 'none';
   } else {
-    if (scoreBar) scoreBar.classList.remove('game-score-bar--solo');
-    if (turnPill) turnPill.style.display = '';
-    const p2 = document.getElementById('game-player2');
-    if (p2) p2.style.display = '';
+    if (chip2) chip2.style.display = '';
     if (av2) {
       av2.style.background = `linear-gradient(135deg,${oppColor},${oppColor}99)`;
       av2.textContent = oppName[0].toUpperCase();
@@ -987,29 +974,60 @@ function configureGameScreen(user, opts = {}) {
     if (n2) n2.textContent = oppName;
   }
 
-  // Manche counter
-  const mancheNumEl = document.getElementById('game-manche-num');
-  if (mancheNumEl) mancheNumEl.textContent = String(opts.manche || 1);
+  // ── Status pill: manche counter (solo) or "1v1 LIVE" (multiplayer) ──
+  const manchePill   = document.getElementById('game-manche-pill');
+  const mancheNumEl  = document.getElementById('game-manche-num');
+  if (manchePill) {
+    if (isSolo) {
+      manchePill.classList.remove('game-manche-pill--live');
+      if (mancheNumEl) mancheNumEl.textContent = String(opts.manche || 1);
+    } else {
+      manchePill.classList.add('game-manche-pill--live');
+      manchePill.innerHTML = `
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+          <path d="M3 3l8 8M5 3h3l9 13v3l-2 0v-2L2 8V5l1-2zM21 3l-8 8M19 3h-3l-3 4M21 21l-5-5"
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        1v1 LIVE`;
+    }
+  }
 
-  // Category
+  // ── Category / hint ──
   const catEl = document.getElementById('game-category-name');
-  if (catEl) catEl.textContent = opts.category || 'CANZONI ITALIANE';
+  if (catEl) catEl.textContent = opts.category || '—';
 
-  // Board (mock data until real game logic wired)
+  // ── Board (mock data until real game logic wired) ──
   const boardEl = document.getElementById('game-board');
   if (boardEl) renderBoard(boardEl, MOCK_PHRASE_WORDS, MOCK_REVEALED);
 
-  // Used letters
+  // ── Used letters ──
   const usedEl = document.getElementById('game-used-letters');
   if (usedEl) renderUsedLetters(usedEl, MOCK_USED);
 
-  // Spin value
-  const spinValEl = document.getElementById('game-spin-value');
-  if (spinValEl) spinValEl.textContent = opts.lastSpin ? `+€${opts.lastSpin} per lettera` : '—';
+  // ── Spin result strip ──
+  const spinValEl    = document.getElementById('game-spin-value');
+  const spinLabelEl  = document.getElementById('game-spin-label-text');
+  const spinStrip    = document.getElementById('game-last-spin');
+  if (spinValEl) {
+    if (opts.lastSpin) {
+      spinValEl.innerHTML = `€${opts.lastSpin} <span style="color:var(--ink-dim);font-weight:600;font-size:12px">per lettera</span>`;
+    } else {
+      spinValEl.textContent = '—';
+    }
+  }
+  if (spinLabelEl) spinLabelEl.textContent = 'Hai girato';
 
-  // "CHIAMA" visibility: only shown after a spin has landed
-  const chiamaBtn = document.getElementById('game-chiama-btn');
-  if (chiamaBtn) chiamaBtn.style.display = opts.lastSpin ? '' : 'none';
+  // ── Reset action cards to default state ──
+  const consonantCard = document.getElementById('game-consonant-card');
+  const vowelCard     = document.getElementById('game-vowel-card');
+  const consonantDisp = document.getElementById('game-consonant-display');
+  const vowelDisp     = document.getElementById('game-vowel-display');
+  const solveDisp     = document.getElementById('game-solve-display');
+
+  // Clear displayed letter inputs
+  if (consonantDisp) consonantDisp.innerHTML = '<span class="game-action-cursor"></span>';
+  if (vowelDisp)     vowelDisp.innerHTML     = '<span class="game-action-cursor game-action-cursor--gold"></span>';
+  if (solveDisp)     solveDisp.innerHTML     = '<span class="game-action-placeholder">scrivi la soluzione…</span>';
 }
 
 export function initGameScreen(user) {
@@ -1025,32 +1043,32 @@ export function initGameScreen(user) {
 
   // ── Button handlers wired to soloGame ──
 
-  // Home / exit — go back to home
+  // Home / exit — go back to home (in icon cluster)
   document.getElementById('game-home-btn')?.addEventListener('click', () => {
     window._appRouter?.('home');
   });
 
-  // Spin button → soloGame.onSpin
+  // Spin button (↻ Gira — in spin result strip) → soloGame.onSpin
   document.getElementById('game-spin-btn')?.addEventListener('click', () => {
     soloGame.onSpin();
   });
 
-  // Chiama (call consonant) → soloGame.onChiama
+  // CHIAMA (in CONSONANTE action card) → soloGame.onChiama
   document.getElementById('game-chiama-btn')?.addEventListener('click', () => {
     soloGame.onChiama();
   });
 
-  // Buy vowel → soloGame.onVowel
+  // COMPRA (in VOCALE action card) → soloGame.onVowel
   document.getElementById('game-vowel-btn')?.addEventListener('click', () => {
     soloGame.onVowel();
   });
 
-  // Solve → soloGame.onSolve
+  // RISOLVI (in RISOLVI action card) → soloGame.onSolve
   document.getElementById('game-solve-btn')?.addEventListener('click', () => {
     soloGame.onSolve();
   });
 
-  // Sound toggle — placeholder (no audio system in mobile yet)
+  // Sound toggle
   document.getElementById('game-sound-btn')?.addEventListener('click', () => {
     showToast('Audio — impostazioni presto disponibili');
   });
