@@ -8,7 +8,9 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { createClient } = require('@supabase/supabase-js');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'magicspin-secret-change-in-prod';
+// Never use a shared, predictable key when deployment configuration is incomplete.
+const JWT_SECRET = process.env.JWT_SECRET || require('crypto').randomBytes(32).toString('hex');
+if (!process.env.JWT_SECRET) console.warn('JWT_SECRET missing: sessions will expire on restart.');
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 
@@ -22,7 +24,6 @@ const io = socketIo(server, {
     }
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
 app.use((req, res, next) => {
@@ -42,6 +43,8 @@ app.use((req, res, next) => {
     res.setHeader('Content-Security-Policy', "default-src 'self' 'unsafe-inline' 'unsafe-eval' ws: wss: http: https: data: blob:; connect-src 'self' ws: wss: http: https:;");
     next();
 });
+
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Handle favicon request to avoid 404 errors
 app.get('/favicon.ico', (req, res) => {
